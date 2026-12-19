@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf lights</title>
+<meta name="claude:search" content="A small remote control for Bluetooth LED strip controllers of the ELK-BLEDOM kind, used in place of the Lotus Lantern app. Connect over Web Bluetooth, then switch the lights on or off, pick a colour, set brightness and run effects at a chosen speed. Dark night-themed page with a glowing shelf preview that follows the chosen colour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0f14;--panel:#171a22;--line:#262b36;--ink:#eef0f5;--dim:#9aa1b2;--c:#ff7a1a}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f5f8;--panel:#fff;--line:#dde0e7;--ink:#12151c;--dim:#5b6273}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f5f8;--panel:#fff;--line:#dde0e7;--ink:#12151c;--dim:#5b6273}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:8px 0 4px;font-weight:600}
+h2{font-size:15px;font-weight:600;color:var(--dim);margin:0 0 10px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#status{color:var(--dim);font-size:14px}
+.shelf{position:relative;height:200px;margin:14px 0 18px;border-radius:18px;background:#07080b;overflow:hidden}
+.board{position:absolute;left:8%;right:8%;height:12px;background:#3a2f26;border-radius:3px}
+.board::after{content:"";position:absolute;left:4%;right:4%;top:12px;height:60px;background:radial-gradient(ellipse at top,var(--glow) 0%,transparent 70%);opacity:var(--on);transition:opacity .4s,background .3s}
+.strip{position:absolute;left:10%;right:10%;top:12px;height:3px;background:var(--glow);opacity:var(--on);box-shadow:0 0 14px 2px var(--glow);transition:opacity .4s}
+.obj{position:absolute;bottom:12px;background:#1d2029;border-radius:4px 4px 0 0}
+</style>
+<div class="top">
+  <div><h1>Shelf lights</h1><div id="status">Not connected</div></div>
+  <button id="connect">Connect</button>
+</div>
+<div class="shelf" id="shelf" style="--glow:#ff7a1a;--on:1">
+  <div class="board" style="top:22px"><div class="strip"></div></div>
+  <div class="board" style="top:110px"><div class="strip"></div></div>
+  <div class="obj" style="left:16%;width:10%;height:58px;bottom:auto;top:52px"></div>
+  <div class="obj" style="left:30%;width:6%;height:44px;bottom:auto;top:66px"></div>
+  <div class="obj" style="left:64%;width:16%;height:30px;bottom:auto;top:80px;border-radius:40% 40% 4px 4px"></div>
+  <div class="obj" style="left:22%;width:22%;height:48px;bottom:auto;top:140px"></div>
+  <div class="obj" style="left:60%;width:8%;height:56px;bottom:auto;top:132px"></div>
+</div>
+<p id="warn" hidden style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px"></p>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 0}
+#power.on{background:var(--c);border-color:var(--c);color:#111}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:12px}
+.sw button{padding:0;border-radius:50%;aspect-ratio:1;min-height:44px;border:2px solid transparent}
+.sw button.sel{border-color:var(--ink)}
+#picker{width:100%;height:48px;border:0;border-radius:12px;padding:0;background:none}
+label{display:flex;justify-content:space-between;font-size:15px;margin:4px 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--c)}
+.fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fx button.sel{border-color:var(--c);color:var(--c)}
+small{color:var(--dim);font-size:13px}
+</style>
+<section class="card">
+  <div class="row"><button id="power" class="on" disabled>Lights on</button><button id="off" disabled>Turn off</button></div>
+</section>
+<section class="card">
+  <h2>Colour</h2>
+  <input type="color" id="picker" value="#ff7a1a" aria-label="Custom colour">
+  <div class="sw" id="sw"></div>
+</section>
+<section class="card">
+  <label for="bri"><span>Brightness</span><span id="briv">80%</span></label>
+  <input type="range" id="bri" min="1" max="100" value="80">
+</section>
+<section class="card">
+  <h2>Effects</h2>
+  <div class="fx" id="fx"></div>
+  <label for="spd" style="margin-top:10px"><span>Effect speed</span><span id="spdv">50%</span></label>
+  <input type="range" id="spd" min="1" max="100" value="50">
+</section>
+<small>Works with controllers that show up as ELK-BLEDOM, ELK-BLEDOB, MELK, LEDBLE and similar. Needs Chrome or Edge on Android, Windows, Mac or ChromeOS; on iPhone use the Bluefy browser.</small>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const SERVICES=[0xfff0,0xffe0,0xffd5];
+const CHARS=[0xfff3,0xffe1,0xffd9];
+let ch=null,dev=null,queue=Promise.resolve();
+const swatches=['#ff2020','#ff7a1a','#ffc400','#30d158','#00c7be','#1e6bff','#8a3cff','#ff3fa4','#ffffff','#ffb46b'];
+const effects=[['3-colour jump',0x87],['7-colour jump',0x88],['3-colour fade',0x89],['7-colour fade',0x8a],['Breathe red',0x8b],['Breathe green',0x8c],['Breathe blue',0x8d],['Flash',0x95]];
+
+$('sw').innerHTML=swatches.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+$('fx').innerHTML=effects.map(([n,m])=>`<button data-m="${m}">${n}</button>`).join('');
+
+const status=t=>$('status').textContent=t;
+const warn=t=>{$('warn').hidden=!t;$('warn').textContent=t||''};
+const setGlow=c=>{$('shelf').style.setProperty('--glow',c);document.documentElement.style.setProperty('--c',c)};
+const setOn=on=>{$('shelf').style.setProperty('--on',on?1:0);$('power').classList.toggle('on',on)};
+const controls=()=>document.querySelectorAll('main button:not(#connect),main input');
+const enable=on=>{$('power').disabled=$('off').disabled=!on};
+
+const pkt=a=>new Uint8Array([0x7e,0x00,...a,0xef]);
+function send(bytes){
+  if(!ch)return;
+  queue=queue.then(()=>(ch.writeValueWithoutResponse?ch.writeValueWithoutResponse(bytes):ch.writeValue(bytes))).catch(e=>status('Send failed: '+e.message));
+}
+const cmd={
+  on:()=>send(pkt([0x04,0xf0,0x00,0x01,0xff,0x00])),
+  off:()=>send(pkt([0x04,0x00,0x00,0x00,0xff,0x00])),
+  color:h=>{const n=parseInt(h.slice(1),16);send(pkt([0x05,0x03,n>>16&255,n>>8&255,n&255,0x00]))},
+  bri:v=>send(pkt([0x01,v,0,0,0,0])),
+  mode:m=>send(pkt([0x03,m,0x03,0,0,0])),
+  speed:v=>send(pkt([0x02,v,0,0,0,0]))
+};
+
+if(!navigator.bluetooth){
+  warn('This browser can’t use Bluetooth. Open this page in Chrome or Edge (Android, Windows, Mac, ChromeOS). On iPhone, open it in the free Bluefy browser.');
+}
+
+$('connect').addEventListener('click',async()=>{
+  if(!navigator.bluetooth||window.top!==window){warn('Bluetooth can’t be used while this page is shown inside Claude. Open the downloaded shelf-lights.html file, or a copy hosted on its own web address, in Chrome.');$('warn').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(dev?.gatt?.connected){dev.gatt.disconnect();return}
+  try{
+    warn('');status('Choose your lights…');
+    dev=await navigator.bluetooth.requestDevice({
+      filters:['ELK','MELK','LEDBLE','BLEDOM','Triones','QHM'].map(namePrefix=>({namePrefix})),
+      optionalServices:SERVICES
+    });
+    dev.addEventListener('gattserverdisconnected',()=>{ch=null;enable(false);status('Disconnected');$('connect').textContent='Connect'});
+    status('Connecting to '+(dev.name||'device')+'…');
+    const srv=await dev.gatt.connect();
+    ch=null;
+    for(const s of SERVICES){
+      try{const svc=await srv.getPrimaryService(s);
+        for(const c of CHARS){try{ch=await svc.getCharacteristic(c);break}catch{}}
+        if(!ch){const all=await svc.getCharacteristics();ch=all.find(x=>x.properties.write||x.properties.writeWithoutResponse)||null}
+      }catch{}
+      if(ch)break;
+    }
+    if(!ch)throw new Error('Connected, but this controller uses a different command set.');
+    status('Connected to '+(dev.name||'lights'));$('connect').textContent='Disconnect';enable(true);
+  }catch(e){
+    if(e.name==='NotFoundError'&&/cancel/i.test(e.message)){status('Not connected');return}
+    if(e.name==='SecurityError'||/permissions policy|disallowed/i.test(e.message))
+      warn('Bluetooth is blocked inside this preview frame. Open the page on its own (full screen / in browser) and try again.');
+    else warn(e.message);
+    status('Not connected');
+  }
+});
+
+$('power').addEventListener('click',()=>{cmd.on();setOn(true)});
+$('off').addEventListener('click',()=>{cmd.off();setOn(false)});
+$('picker').addEventListener('input',e=>{setGlow(e.target.value);cmd.color(e.target.value);setOn(true)});
+$('sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('sel',x===b));
+  $('picker').value=b.dataset.c;setGlow(b.dataset.c);cmd.color(b.dataset.c);setOn(true)});
+let bt,st;
+$('bri').addEventListener('input',e=>{const v=+e.target.value;$('briv').textContent=v+'%';$('shelf').style.filter=`brightness(${.35+v/154})`;clearTimeout(bt);bt=setTimeout(()=>cmd.bri(v),60)});
+$('spd').addEventListener('input',e=>{const v=+e.target.value;$('spdv').textContent=v+'%';clearTimeout(st);st=setTimeout(()=>cmd.speed(v),60)});
+$('fx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#fx button').forEach(x=>x.classList.toggle('sel',x===b));cmd.mode(+b.dataset.m);setOn(true)});
+setGlow('#ff7a1a');
+}
+</script>
+</body>
+</html>
